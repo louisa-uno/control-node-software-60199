@@ -6,6 +6,7 @@ import android.Manifest;
 import android.annotation.SuppressLint;
 import android.os.Build;
 import android.os.Bundle;
+import android.speech.tts.TextToSpeech;
 import android.util.Log;
 
 import com.google.android.gms.location.FusedLocationProviderClient;
@@ -27,6 +28,7 @@ import androidx.work.WorkManager;
 import com.google.android.gms.location.LocationServices;
 
 import java.io.IOException;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
@@ -41,6 +43,8 @@ public class MainActivity extends AppCompatActivity {
     private FusedLocationProviderClient locationClient;
     private WorkManager workManager;
 
+    private AudioInputWorker audioInputWorker;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -48,8 +52,9 @@ public class MainActivity extends AppCompatActivity {
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        // Obtain permission and start the location worker.
+        // Set up the looping controls.
         obtainBackgroundLocationPermission(this::startBackgroundLocationWorker);
+        audioInputWorker = new AudioInputWorker(this);
 
         BottomNavigationView navView = findViewById(R.id.nav_view);
         // Passing each menu ID as a set of Ids because each
