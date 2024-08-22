@@ -6,6 +6,7 @@ import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.util.Log;
 
+import java.util.Random;
 import java.util.UUID;
 
 public class AudioInputWorker extends UtteranceProgressListener {
@@ -20,9 +21,11 @@ public class AudioInputWorker extends UtteranceProgressListener {
     private TextToSpeech tts;
     private String loopingID;
     private Bundle speechParams;
+    private Random utteranceShuffler;
 
     AudioInputWorker(Context context) {
         speechParams = new Bundle();
+        utteranceShuffler = new Random();
 
         tts = new TextToSpeech(context, status -> {
             if (status == TextToSpeech.ERROR) {
@@ -58,9 +61,8 @@ public class AudioInputWorker extends UtteranceProgressListener {
             Log.d(TAG, String.format("shall not schedule a next utterance since the current utterance %s is not a programming utterance %s.", utteranceID, loopingID));
             return;
         }
-        utteranceLoopIndex = utteranceLoopIndex % programmingUtterances.length;
+        utteranceLoopIndex = utteranceShuffler.nextInt(programmingUtterances.length);
         loopingID = speakUtterance(programmingUtterances[utteranceLoopIndex]);
-        utteranceLoopIndex++;
     }
 
     @Override
