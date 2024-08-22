@@ -3,7 +3,6 @@ package online.delta44203.control.node.software;
 import android.location.Location;
 
 import java.io.IOException;
-import java.net.ProtocolException;
 
 /**
  * Interface for implementations of the control subject API.

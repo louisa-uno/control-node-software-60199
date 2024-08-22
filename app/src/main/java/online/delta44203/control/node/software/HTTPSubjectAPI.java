@@ -2,7 +2,6 @@ package online.delta44203.control.node.software;
 
 import android.content.Context;
 import android.location.Location;
-import android.util.JsonWriter;
 import android.util.Log;
 
 import com.android.volley.Request;
@@ -10,20 +9,8 @@ import com.android.volley.RequestQueue;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.android.volley.toolbox.Volley;
 
-import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
-
-import java.io.BufferedInputStream;
-import java.io.BufferedOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.io.OutputStreamWriter;
-import java.net.HttpURLConnection;
-import java.net.ProtocolException;
-import java.net.URL;
-import java.nio.charset.StandardCharsets;
 
 public class HTTPSubjectAPI implements SubjectAPI {
     private static String TAG = "delta:control:http-subject-api";
