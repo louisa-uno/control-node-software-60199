@@ -27,6 +27,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -74,12 +75,26 @@ public class HomeFragment extends Fragment {
             }
         });
 
+        binding.brightnessControl.setMax(32);
+        binding.brightnessControl.setProgress(16);
+        binding.brightnessControl.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int i, boolean b) {
+                setBrightness(i);
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {}
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {}
+        });
+
         // Programmatically add buttons for each expression.
         LinearLayout ll = binding.expressionButtons;
         for (Expression expression : Expression.values()) {
             Button expressionButton = new Button(getActivity());
             expressionButton.setText(expression.toString());
-            expressionButton.setEnabled(false);
             expressionButtons.put(expression, expressionButton);
 
             expressionButton.setOnClickListener(new View.OnClickListener() {
@@ -92,6 +107,7 @@ public class HomeFragment extends Fragment {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             ll.addView(expressionButton, lp);
         }
+        setVisorControlEnabled(false);
 
         final TextView textView = binding.textHome;
         homeViewModel.getText().observe(getViewLifecycleOwner(), textView::setText);
@@ -146,12 +162,30 @@ public class HomeFragment extends Fragment {
 
         byte[] message = new byte[]{0, code};
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            Log.d(TAG, String.format("using writeCharacteristic(display, message, WRITE_TYPE_DEFAULT)"));
             gatt.writeCharacteristic(display, message, WRITE_TYPE_DEFAULT);
         } else {
-            Log.d(TAG, String.format("using writeCharacteristic(display)"));
             display.setValue(message);
             gatt.writeCharacteristic(display);
+        }
+    }
+    @SuppressLint("MissingPermission")
+    private void setBrightness(int value) {
+        if (brightness == null) {
+            Log.w(TAG, "could not set brightness: characteristic not available.");
+            return;
+        }
+        if (value < 0 || value > 32) {
+            Log.w(TAG, "could not set brightness: value ut of range.");
+            return;
+        }
+        Log.d(TAG, String.format("setting display brightness %d", value));
+
+        byte[] message = new byte[]{(byte)value};
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            gatt.writeCharacteristic(brightness, message, WRITE_TYPE_DEFAULT);
+        } else {
+            display.setValue(message);
+            gatt.writeCharacteristic(brightness);
         }
     }
 

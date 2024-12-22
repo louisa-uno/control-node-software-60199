@@ -32,12 +32,14 @@
         app:layout_constraintTop_toBottomOf="@+id/text_home" />
 
     <ScrollView
+        android:id="@+id/scrollView2"
         android:layout_width="0dp"
         android:layout_height="0dp"
+        android:layout_marginTop="13dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/visorScanButton">
+        app:layout_constraintTop_toBottomOf="@+id/brightnessControl">
 
         <LinearLayout
             android:id="@+id/expressionButtons"
@@ -55,5 +57,21 @@
         android:visibility="invisible"
         app:layout_constraintStart_toEndOf="@+id/visorScanButton"
         app:layout_constraintTop_toBottomOf="@+id/text_home" />
+
+    <SeekBar
+        android:id="@+id/brightnessControl"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        app:layout_constraintEnd_toEndOf="@+id/scrollView2"
+        app:layout_constraintStart_toEndOf="@+id/brightnessLabel"
+        app:layout_constraintTop_toBottomOf="@+id/visorScanButton" />
+
+    <TextView
+        android:id="@+id/brightnessLabel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Brightness:"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/visorScanButton" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
