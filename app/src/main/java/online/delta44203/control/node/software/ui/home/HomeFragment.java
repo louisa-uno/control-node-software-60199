@@ -21,10 +21,14 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.ParcelUuid;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.util.Log;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
@@ -39,7 +43,11 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModelProvider;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
@@ -90,6 +98,20 @@ public class HomeFragment extends Fragment {
             public void onStopTrackingTouch(SeekBar seekBar) {}
         });
 
+        binding.displayText.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) { }
+
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+
+            @Override
+            public void afterTextChanged(Editable editable) {
+                setDisplayText(binding.displayText.getText().toString());
+
+            }
+        });
+
         // Programmatically add buttons for each expression.
         LinearLayout ll = binding.expressionButtons;
         for (Expression expression : Expression.values()) {
@@ -118,6 +140,8 @@ public class HomeFragment extends Fragment {
         for (Button button : expressionButtons.values()) {
             button.setEnabled(enable);
         }
+        binding.brightnessControl.setEnabled(enable);
+        binding.displayText.setEnabled(enable);
     }
 
     private void setScanningSpinner(boolean scanning) {
@@ -165,6 +189,32 @@ public class HomeFragment extends Fragment {
             gatt.writeCharacteristic(display, message, WRITE_TYPE_DEFAULT);
         } else {
             display.setValue(message);
+            gatt.writeCharacteristic(display);
+        }
+    }
+    @SuppressLint("MissingPermission")
+    private void setDisplayText(String text) {
+        if (display == null) {
+            Log.w(TAG, "could not set text: characteristic not available.");
+            return;
+        }
+        Log.d(TAG, String.format("displaying text %s", text));
+
+        ByteArrayOutputStream message = new ByteArrayOutputStream();
+        message.write((byte)2);
+        message.write((byte)0);
+        try {
+            message.write(text.getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            Log.e(TAG, String.format("could not set text: I/O exception %s.", e.getLocalizedMessage()));
+            return;
+        }
+        Log.d(TAG, String.format("display message: %s", Arrays.toString(message.toByteArray())));
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            gatt.writeCharacteristic(display, message.toByteArray(), WRITE_TYPE_DEFAULT);
+        } else {
+            display.setValue(message.toByteArray());
             gatt.writeCharacteristic(display);
         }
     }

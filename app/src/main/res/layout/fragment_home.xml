@@ -32,20 +32,21 @@
         app:layout_constraintTop_toBottomOf="@+id/text_home" />
 
     <ScrollView
-        android:id="@+id/scrollView2"
+        android:id="@+id/buttonScroll"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_marginTop="13dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/brightnessControl">
+        app:layout_constraintTop_toBottomOf="@+id/displayText">
 
         <LinearLayout
             android:id="@+id/expressionButtons"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical" />
+            android:orientation="vertical">
+
+        </LinearLayout>
     </ScrollView>
 
     <ProgressBar
@@ -62,7 +63,9 @@
         android:id="@+id/brightnessControl"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        app:layout_constraintEnd_toEndOf="@+id/scrollView2"
+        android:layout_marginStart="8dp"
+        android:layout_marginEnd="8dp"
+        app:layout_constraintEnd_toEndOf="@+id/buttonScroll"
         app:layout_constraintStart_toEndOf="@+id/brightnessLabel"
         app:layout_constraintTop_toBottomOf="@+id/visorScanButton" />
 
@@ -70,8 +73,34 @@
         android:id="@+id/brightnessLabel"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
         android:text="Brightness:"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/visorScanButton" />
+
+    <TextView
+        android:id="@+id/displayTextLabel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_marginTop="38dp"
+        android:layout_marginBottom="14dp"
+        android:text="Text to display:"
+        app:layout_constraintBottom_toTopOf="@+id/buttonScroll"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@+id/brightnessLabel" />
+
+    <EditText
+        android:id="@+id/displayText"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_marginTop="8dp"
+        android:ems="10"
+        android:inputType="text"
+        android:text="beep!"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toEndOf="@+id/displayTextLabel"
+        app:layout_constraintTop_toBottomOf="@+id/brightnessControl" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
