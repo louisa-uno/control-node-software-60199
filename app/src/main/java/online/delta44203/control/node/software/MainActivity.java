@@ -4,8 +4,19 @@ import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothGatt;
+import android.bluetooth.BluetoothGattCallback;
+import android.bluetooth.BluetoothProfile;
+import android.bluetooth.le.BluetoothLeScanner;
+import android.bluetooth.le.ScanCallback;
+import android.bluetooth.le.ScanResult;
+import android.content.Context;
+import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
 import android.util.Log;
 
 import com.google.android.gms.location.FusedLocationProviderClient;
@@ -14,6 +25,7 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.navigation.NavController;
 import androidx.navigation.Navigation;
@@ -35,7 +47,7 @@ import online.delta44203.control.node.software.databinding.ActivityMainBinding;
 
 public class MainActivity extends AppCompatActivity {
     // TODO: The following fields are hardcoded data that should be filled in by a form.
-    private static final String API_URL = "https://control.44203.online/delta-control/v0/Δ-44203-plus-secret-random-unique-token";
+    private static final String API_URL = "https://control.44203.online/api/delta-control-prototype/v0/Δ-44203-plus-secret-random-unique-token";
 
     private static final String TAG = "Δ:control:node";
     private ActivityMainBinding binding;
@@ -133,7 +145,8 @@ public class MainActivity extends AppCompatActivity {
 
     }
 
-    @SuppressLint("MissingPermission") // Should be called only if location permission has been granted.
+    @SuppressLint("MissingPermission")
+    // Should be called only if location permission has been granted.
     private void startBackgroundLocationWorker(Boolean success) {
         if (!success) {
             // TODO: display something informative here.
