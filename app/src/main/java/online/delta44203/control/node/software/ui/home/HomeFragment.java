@@ -25,6 +25,8 @@ import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -33,14 +35,17 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModelProvider;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.ListIterator;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -48,29 +53,16 @@ import online.delta44203.control.node.software.MainActivity;
 import online.delta44203.control.node.software.databinding.FragmentHomeBinding;
 
 public class HomeFragment extends Fragment {
-    // TODO: should be loaded from common code somehow.
-    public static final byte EYES_OPEN = 0;
-    public static final byte HAPPY = 1;
-    public static final byte WINK = 2;
-    public static final byte ANGLE_EYES = 3;
-    public static final byte BLUSH = 4;
-    public static final byte SOLVER = 5;
-    public static final byte SOLVER_ANGRY = 6;
-    public static final byte ANGRY = 7;
-    public static final byte QUESTION = 8;
-    public static final byte CONCERNED = 9;
-    public static final byte EEPY = 10;
-    public static final byte W = 11;
-    public static final byte ERROR = 12;
-    public static final byte DOLLCODE_44203 = 13;
-    public static final byte CARBO = 14;
-
     private FragmentHomeBinding binding;
+    private Map<Expression, Button> expressionButtons = new HashMap<>();
+    private HomeViewModel homeViewModel;
 
     public View onCreateView(@NonNull LayoutInflater inflater,
                              ViewGroup container, Bundle savedInstanceState) {
-        HomeViewModel homeViewModel =
-                new ViewModelProvider(this).get(HomeViewModel.class);
+        homeViewModel = new ViewModelProvider(this).get(HomeViewModel.class);
+
+        homeViewModel.getVisorConnected().observe(getViewLifecycleOwner(), this::setVisorControlEnabled);
+        homeViewModel.getScanning().observe(getViewLifecycleOwner(), this::setScanningSpinner);
 
         binding = FragmentHomeBinding.inflate(inflater, container, false);
         View root = binding.getRoot();
@@ -82,22 +74,42 @@ public class HomeFragment extends Fragment {
             }
         });
 
-        binding.displayEyesOpen.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                setDisplayExpression(EYES_OPEN);
-            }
-        });
-        binding.displayHappy.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                setDisplayExpression(HAPPY);
-            }
-        });
+        // Programmatically add buttons for each expression.
+        LinearLayout ll = binding.expressionButtons;
+        for (Expression expression : Expression.values()) {
+            Button expressionButton = new Button(getActivity());
+            expressionButton.setText(expression.toString());
+            expressionButton.setEnabled(false);
+            expressionButtons.put(expression, expressionButton);
+
+            expressionButton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    setDisplayExpression(expression.code);
+                }
+            });
+
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            ll.addView(expressionButton, lp);
+        }
 
         final TextView textView = binding.textHome;
         homeViewModel.getText().observe(getViewLifecycleOwner(), textView::setText);
         return root;
+    }
+
+    private void setVisorControlEnabled(boolean enable) {
+        for (Button button : expressionButtons.values()) {
+            button.setEnabled(enable);
+        }
+    }
+
+    private void setScanningSpinner(boolean scanning) {
+        if (scanning) {
+            binding.scanIndicator.setVisibility(View.VISIBLE);
+        } else {
+            binding.scanIndicator.setVisibility(View.INVISIBLE);
+        }
     }
 
     @Override
@@ -171,8 +183,10 @@ public class HomeFragment extends Fragment {
                     HomeFragment.this.gatt = gatt;
                     brightness = service.getCharacteristic(brightnessCharacteristicUUID);
                     display = service.getCharacteristic(displayCharacteristicUUID);
+                    homeViewModel.postVisorConnected(true);
 
                     // Conserve battery by stopping the scan.
+                    homeViewModel.postScanning(false);
                     bluetoothLeScanner.stopScan(leScanCallback);
                 }
             } else {
@@ -267,15 +281,15 @@ public class HomeFragment extends Fragment {
                 @Override
                 public void run() {
                     Log.d(TAG, "bluetooth scan has been stopped.");
-                    scanning = false;
+                    homeViewModel.postScanning(false);
                     bluetoothLeScanner.stopScan(leScanCallback);
                 }
             }, SCAN_PERIOD);
 
-            scanning = true;
+            homeViewModel.postScanning(true);
             bluetoothLeScanner.startScan(filters, settings, leScanCallback);
         } else {
-            scanning = false;
+            homeViewModel.postScanning(false);
             bluetoothLeScanner.stopScan(leScanCallback);
         }
     }
