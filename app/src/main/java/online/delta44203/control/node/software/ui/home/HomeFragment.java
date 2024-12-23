@@ -27,6 +27,8 @@ import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
@@ -120,6 +122,22 @@ public class HomeFragment extends Fragment {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             ll.addView(expressionButton, lp);
         }
+
+        binding.colorSelection.setAdapter(new ArrayAdapter(
+                getContext(),
+                android.R.layout.simple_spinner_item,
+                ColorizerSelection.values()));
+        binding.colorSelection.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> adapterView, View view, int pos, long id) {
+                ColorizerSelection color = (ColorizerSelection) adapterView.getItemAtPosition(pos);
+                setDisplayColor(color.id);
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> adapterView) { }
+        });
+
         setVisorControlEnabled(false);
 
         final TextView textView = binding.textHome;
@@ -133,6 +151,7 @@ public class HomeFragment extends Fragment {
         }
         binding.brightnessControl.setEnabled(enable);
         binding.displayText.setEnabled(enable);
+        binding.colorSelection.setEnabled(enable);
     }
 
     private void setScanningSpinner(boolean scanning) {
@@ -222,6 +241,22 @@ public class HomeFragment extends Fragment {
             gatt.writeCharacteristic(display, message.toByteArray(), WRITE_TYPE_DEFAULT);
         } else {
             display.setValue(message.toByteArray());
+            gatt.writeCharacteristic(display);
+        }
+    }
+    @SuppressLint("MissingPermission")
+    private void setDisplayColor(byte code) {
+        if (display == null) {
+            Log.w(TAG, "could not set color: characteristic not available.");
+            return;
+        }
+        Log.d(TAG, String.format("displaying color %d", code));
+
+        byte[] message = new byte[]{3, code};
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            gatt.writeCharacteristic(display, message, WRITE_TYPE_DEFAULT);
+        } else {
+            display.setValue(message);
             gatt.writeCharacteristic(display);
         }
     }
@@ -365,6 +400,11 @@ public class HomeFragment extends Fragment {
         BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
         bluetoothLeScanner = adapter.getBluetoothLeScanner();
         handler = new Handler();
+
+        if (bluetoothLeScanner == null) {
+            Log.e(TAG, "bluetooth scan cancelled: no scanner available.");
+            return;
+        }
 
         if (!scanning) {
             // Stops scanning after a predefined scan period.
