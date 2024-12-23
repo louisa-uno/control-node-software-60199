@@ -24,11 +24,9 @@ import android.os.ParcelUuid;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.Log;
-import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
@@ -37,10 +35,8 @@ import android.widget.TextView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
-import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModelProvider;
 
 import java.io.ByteArrayOutputStream;
@@ -48,17 +44,12 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collection;
-import java.util.Collections;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
-import java.util.ListIterator;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 
-import online.delta44203.control.node.software.MainActivity;
 import online.delta44203.control.node.software.databinding.FragmentHomeBinding;
 
 public class HomeFragment extends Fragment {
@@ -112,7 +103,7 @@ public class HomeFragment extends Fragment {
             }
         });
 
-        // Programmatically add buttons for each expression.
+        // Programmatically add buttons for each animation and expression.
         LinearLayout ll = binding.expressionButtons;
         for (Expression expression : Expression.values()) {
             Button expressionButton = new Button(getActivity());
@@ -122,7 +113,7 @@ public class HomeFragment extends Fragment {
             expressionButton.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
-                    setDisplayExpression(expression.code);
+                    setDisplayExpression(expression.type, expression.code);
                 }
             });
 
@@ -177,14 +168,30 @@ public class HomeFragment extends Fragment {
     private BluetoothGattCharacteristic display;
 
     @SuppressLint("MissingPermission")
-    private void setDisplayExpression(byte code) {
+    private void setDisplayExpression(byte type, byte code) {
         if (display == null) {
             Log.w(TAG, "could not set expression: characteristic not available.");
             return;
         }
         Log.d(TAG, String.format("displaying expression %d", code));
 
-        byte[] message = new byte[]{0, code};
+        byte[] message = new byte[]{type, code};
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            gatt.writeCharacteristic(display, message, WRITE_TYPE_DEFAULT);
+        } else {
+            display.setValue(message);
+            gatt.writeCharacteristic(display);
+        }
+    }
+    @SuppressLint("MissingPermission")
+    private void setDisplayAnimation(byte code) {
+        if (display == null) {
+            Log.w(TAG, "could not set animation: characteristic not available.");
+            return;
+        }
+        Log.d(TAG, String.format("displaying animation %d", code));
+
+        byte[] message = new byte[]{1, code};
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             gatt.writeCharacteristic(display, message, WRITE_TYPE_DEFAULT);
         } else {
