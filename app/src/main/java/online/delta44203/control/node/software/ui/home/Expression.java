@@ -21,7 +21,8 @@ public enum Expression {
     AWAWAWA((byte) 1, (byte) 0),
     WINKING((byte) 1, (byte) 1),
     BUBBLESORT((byte) 1, (byte) 2),
-    QUICKSORT((byte) 1, (byte) 3);
+    QUICKSORT((byte) 1, (byte) 3),
+    BOOT((byte) 1, (byte) 4);
 
     public final byte type;
     public final byte code;
