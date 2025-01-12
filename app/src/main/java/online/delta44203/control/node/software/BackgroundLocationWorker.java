@@ -4,10 +4,12 @@ import android.Manifest;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.location.Location;
+import android.os.Build;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.RequiresApi;
 import androidx.core.app.ActivityCompat;
 import androidx.work.Worker;
 import androidx.work.WorkerParameters;
@@ -19,6 +21,7 @@ import com.google.android.gms.tasks.CancellationTokenSource;
 import com.google.android.gms.tasks.OnSuccessListener;
 
 import java.io.IOException;
+import java.io.InputStream;
 
 public class BackgroundLocationWorker extends Worker {
     public static String workName = "online.delta44203.control.node.BackgroundLocationWorker.work";
@@ -31,10 +34,10 @@ public class BackgroundLocationWorker extends Worker {
      * @param appContext   The application {@link Context}
      * @param workerParams Parameters to setup the internal state of this worker
      */
-    public BackgroundLocationWorker(@NonNull Context appContext, @NonNull WorkerParameters workerParams) {
+    public BackgroundLocationWorker(@NonNull Context appContext, @NonNull WorkerParameters workerParams) throws ClientCertException {
         super(appContext, workerParams);
         locationClient = LocationServices.getFusedLocationProviderClient(appContext);
-        this.api = new HTTPSubjectAPI(appContext, workerParams.getInputData().getString("api-url"));
+        this.api = new HTTPSubjectAPI(getApplicationContext(), workerParams.getInputData().getString("api-url"), workerParams.getInputData().getString("profile-id"));
     }
 
     private class Listener implements OnSuccessListener<Location> {

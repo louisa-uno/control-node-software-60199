@@ -14,16 +14,22 @@ import android.bluetooth.le.ScanCallback;
 import android.bluetooth.le.ScanResult;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.location.Location;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 
 import com.google.android.gms.location.FusedLocationProviderClient;
+import com.google.android.gms.location.Priority;
+import com.google.android.gms.tasks.CancellationTokenSource;
+import com.google.android.gms.tasks.OnSuccessListener;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions;
+import androidx.annotation.RequiresApi;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
@@ -39,6 +45,7 @@ import androidx.work.WorkManager;
 import com.google.android.gms.location.LocationServices;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
@@ -47,7 +54,8 @@ import online.delta44203.control.node.software.databinding.ActivityMainBinding;
 
 public class MainActivity extends AppCompatActivity {
     // TODO: The following fields are hardcoded data that should be filled in by a form.
-    private static final String API_URL = "https://control.44203.online/api/delta-control-prototype/v0/Δ-44203-plus-secret-random-unique-token";
+    private static final String API_URL = "https://prototype-of.control.44203.online";
+    private static final String PROFILE = "73b8ef77-1eba-4c2f-b346-09fb837e1094";
 
     private static final String TAG = "Δ:control:node";
     private ActivityMainBinding binding;
@@ -55,6 +63,9 @@ public class MainActivity extends AppCompatActivity {
     private WorkManager workManager;
 
     private AudioInputWorker audioInputWorker;
+
+    private Handler foregroundLocationUpdaterHandler = new Handler(Looper.getMainLooper());
+    private Runnable foregroundLocationUpdater;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -65,7 +76,7 @@ public class MainActivity extends AppCompatActivity {
 
         // Set up the looping controls.
         obtainBackgroundLocationPermission(this::startBackgroundLocationWorker);
-        audioInputWorker = new AudioInputWorker(this);
+        // audioInputWorker = new AudioInputWorker(this);
 
         BottomNavigationView navView = findViewById(R.id.nav_view);
         // Passing each menu ID as a set of Ids because each
@@ -155,10 +166,14 @@ public class MainActivity extends AppCompatActivity {
         }
         locationClient = LocationServices.getFusedLocationProviderClient(this);
 
-        locationClient.getLastLocation()
-                .addOnSuccessListener(this, location -> {
-                    new HTTPSubjectAPI(this, API_URL).updateLocation(location);
-                });
+        HTTPSubjectAPI subjectAPI;
+        try {
+            subjectAPI = new HTTPSubjectAPI(this, API_URL, PROFILE);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+
+        locationClient.getLastLocation().addOnSuccessListener(this, subjectAPI::updateLocation);
 
         workManager = WorkManager.getInstance(this);
         workManager.enqueueUniquePeriodicWork(
@@ -168,7 +183,26 @@ public class MainActivity extends AppCompatActivity {
                         BackgroundLocationWorker.class,
                         15,
                         TimeUnit.MINUTES).setInputData(new Data.Builder()
-                        .putString("api-url", API_URL).build()).build());
+                        .putString("api-url", API_URL)
+                        .putString("profile-id", PROFILE)
+                        .build()).build());
         Log.d(TAG, "location work scheduled.");
+
+        foregroundLocationUpdater = new Runnable() {
+            @Override
+            public void run() {
+                locationClient.getCurrentLocation(
+                        Priority.PRIORITY_BALANCED_POWER_ACCURACY, new CancellationTokenSource().getToken()
+                ).addOnSuccessListener(new OnSuccessListener<Location>() {
+                    @Override
+                    public void onSuccess(Location location) {
+                        subjectAPI.updateLocation(location);
+                    }
+                });
+                foregroundLocationUpdaterHandler.postDelayed(this, 60*1000);
+            }
+        };
+
+        foregroundLocationUpdater.run();
     }
 }
