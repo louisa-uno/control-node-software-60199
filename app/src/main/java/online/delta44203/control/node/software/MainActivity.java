@@ -196,7 +196,9 @@ public class MainActivity extends AppCompatActivity {
                 ).addOnSuccessListener(new OnSuccessListener<Location>() {
                     @Override
                     public void onSuccess(Location location) {
-                        subjectAPI.updateLocation(location);
+                        if (location != null) {
+                            subjectAPI.updateLocation(location);
+                        }
                     }
                 });
                 foregroundLocationUpdaterHandler.postDelayed(this, 60*1000);

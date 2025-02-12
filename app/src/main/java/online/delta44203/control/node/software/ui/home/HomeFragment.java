@@ -394,10 +394,17 @@ public class HomeFragment extends Fragment {
             return;
         }
 
+        BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
+
+        // Attempt to scan through the already paired devices.
+        for (BluetoothDevice device : adapter.getBondedDevices()) {
+            device.connectGatt(getActivity(), false, gattCallback);
+        }
+
+        // Also scan for currently broadcasting devices.
         List<ScanFilter> filters = new ArrayList<>();
         filters.add(new ScanFilter.Builder().setServiceUuid(new ParcelUuid(visorServiceUUID)).build());
         ScanSettings settings = new ScanSettings.Builder().build();
-        BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
         bluetoothLeScanner = adapter.getBluetoothLeScanner();
         handler = new Handler();
 
