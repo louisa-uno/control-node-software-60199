@@ -75,7 +75,7 @@ public class MainActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
 
         // Set up the looping controls.
-        obtainBackgroundLocationPermission(this::startBackgroundLocationWorker);
+        // obtainBackgroundLocationPermission(this::startBackgroundLocationWorker);
         // audioInputWorker = new AudioInputWorker(this);
 
         BottomNavigationView navView = findViewById(R.id.nav_view);
