@@ -12,7 +12,8 @@ public enum AuraColor {
     Blue((byte)8),
     Purple((byte)9),
     Brown((byte)10),
-    Black((byte)11);
+    Black((byte)11),
+    Rainbow((byte)12);
 
     public final byte id;
 
