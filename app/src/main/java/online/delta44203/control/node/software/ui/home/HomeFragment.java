@@ -17,6 +17,8 @@ import android.bluetooth.le.ScanCallback;
 import android.bluetooth.le.ScanFilter;
 import android.bluetooth.le.ScanResult;
 import android.bluetooth.le.ScanSettings;
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -345,6 +347,9 @@ public class HomeFragment extends Fragment {
                     brightness = service.getCharacteristic(brightnessCharacteristicUUID);
                     display = service.getCharacteristic(displayCharacteristicUUID);
                     homeViewModel.postVisorConnected(true);
+                    updateLastKnownAddress(device.getAddress());
+
+                    homeViewModel.postText(String.format("controlling visor %s (%s)", device.getName(), device.getAddress()));
 
                     // Conserve battery by stopping the scan.
                     homeViewModel.postScanning(false);
@@ -361,6 +366,17 @@ public class HomeFragment extends Fragment {
             Log.i(TAG , String.format("characteristic written(%d): %s", status, characteristic.getUuid()));
         }
     };
+
+    /**
+     * Set the last known address for the visor's Bluetooth interface.
+     */
+    private void updateLastKnownAddress(String address) {
+        SharedPreferences sharedPref = getActivity().getPreferences(Context.MODE_PRIVATE);
+        SharedPreferences.Editor editor = sharedPref.edit();
+        editor.putString("visor:bluetooth:last-known-address", address);
+        editor.apply();
+        Log.d(TAG, String.format("bluetooth: will reattempt connecting to %s next time.", address));
+    }
 
     private ScanCallback leScanCallback =
             new ScanCallback() {
@@ -430,6 +446,15 @@ public class HomeFragment extends Fragment {
         }
 
         BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
+
+        // Attempt to connect to most recently connected-to address.
+        SharedPreferences sharedPref = getActivity().getPreferences(Context.MODE_PRIVATE);
+        String savedAddress = sharedPref.getString("visor:bluetooth:last-known-address", null);
+        if (savedAddress != null) {
+            Log.d(TAG, String.format("bluetooth: attempting to reconnect to %s", savedAddress));
+            BluetoothDevice device = adapter.getRemoteDevice(savedAddress);
+            device.connectGatt(getActivity(), false, gattCallback);
+        }
 
         // Attempt to scan through the already paired devices.
         for (BluetoothDevice device : adapter.getBondedDevices()) {
