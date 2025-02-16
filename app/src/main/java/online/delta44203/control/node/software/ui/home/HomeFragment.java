@@ -31,6 +31,7 @@ import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.NumberPicker;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
@@ -105,23 +106,39 @@ public class HomeFragment extends Fragment {
             }
         });
 
-        // Programmatically add buttons for each animation and expression.
-        LinearLayout ll = binding.expressionButtons;
+        // Programmatically add options for each expression.
+        ArrayList<String> expressionOptions = new ArrayList<>();
         for (Expression expression : Expression.values()) {
-            Button expressionButton = new Button(getActivity());
-            expressionButton.setText(expression.toString());
-            expressionButtons.put(expression, expressionButton);
-
-            expressionButton.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    setDisplayExpression(expression.type, expression.code);
-                }
-            });
-
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            ll.addView(expressionButton, lp);
+            expressionOptions.add(expression.toString());
         }
+        NumberPicker expressionPicker = binding.expressionPicker;
+        expressionPicker.setMinValue(0);
+        expressionPicker.setMaxValue(expressionOptions.size() - 1);
+        expressionPicker.setDisplayedValues(expressionOptions.toArray(new String[0]));
+        expressionPicker.setOnValueChangedListener(new NumberPicker.OnValueChangeListener() {
+            @Override
+            public void onValueChange(NumberPicker numberPicker, int oldIndex, int newIndex) {
+                Expression expr = Expression.values()[newIndex];
+                setDisplayExpression(expr.type, expr.code);
+            }
+        });
+
+        // And for every background color.
+        ArrayList<String> backgroundOptions = new ArrayList<>();
+        for (AuraColor color : AuraColor.values()) {
+            backgroundOptions.add(color.toString());
+        }
+        NumberPicker backgroundPicker = binding.backgroundPicker;
+        backgroundPicker.setMinValue(0);
+        backgroundPicker.setMaxValue(backgroundOptions.size() - 1);
+        backgroundPicker.setDisplayedValues(backgroundOptions.toArray(new String[0]));
+        backgroundPicker.setOnValueChangedListener(new NumberPicker.OnValueChangeListener() {
+            @Override
+            public void onValueChange(NumberPicker numberPicker, int oldIndex, int newIndex) {
+                AuraColor color = AuraColor.values()[newIndex];
+                setDisplayBackground(color.id);
+            }
+        });
 
         binding.colorSelection.setAdapter(new ArrayAdapter(
                 getContext(),
@@ -152,6 +169,8 @@ public class HomeFragment extends Fragment {
         binding.brightnessControl.setEnabled(enable);
         binding.displayText.setEnabled(enable);
         binding.colorSelection.setEnabled(enable);
+        binding.backgroundPicker.setEnabled(enable);
+        binding.expressionPicker.setEnabled(enable);
     }
 
     private void setScanningSpinner(boolean scanning) {
@@ -253,6 +272,22 @@ public class HomeFragment extends Fragment {
         Log.d(TAG, String.format("displaying color %d", code));
 
         byte[] message = new byte[]{3, code};
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            gatt.writeCharacteristic(display, message, WRITE_TYPE_DEFAULT);
+        } else {
+            display.setValue(message);
+            gatt.writeCharacteristic(display);
+        }
+    }
+    @SuppressLint("MissingPermission")
+    private void setDisplayBackground(byte code) {
+        if (display == null) {
+            Log.w(TAG, "could not set background: characteristic not available.");
+            return;
+        }
+        Log.d(TAG, String.format("displaying aura %d", code));
+
+        byte[] message = new byte[]{4, code};
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             gatt.writeCharacteristic(display, message, WRITE_TYPE_DEFAULT);
         } else {
