@@ -61,9 +61,19 @@ public class HomeFragment extends Fragment {
     private FragmentHomeBinding binding;
     private Map<Expression, Button> expressionButtons = new HashMap<>();
     private HomeViewModel homeViewModel;
+    ActivityResultLauncher<String[]> requestPermissionLauncher;
 
     public View onCreateView(@NonNull LayoutInflater inflater,
                              ViewGroup container, Bundle savedInstanceState) {
+        requestPermissionLauncher =
+        registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), isGranted -> {
+            Log.d(TAG, String.format(
+                    "permission request has resulted in: bluetooth connect %b; bluetooth scan %b.",
+                    isGranted.get(Manifest.permission.BLUETOOTH_CONNECT),
+                    isGranted.get(Manifest.permission.BLUETOOTH_SCAN)));
+            startBluetoothScan(hasBluetoothPermission());
+        });
+
         homeViewModel = new ViewModelProvider(this).get(HomeViewModel.class);
 
         homeViewModel.getVisorConnected().observe(getViewLifecycleOwner(), this::setVisorControlEnabled);
@@ -75,7 +85,7 @@ public class HomeFragment extends Fragment {
         binding.visorScanButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                obtainBluetoothPermission(HomeFragment.this::startBluetoothScan);
+                obtainBluetoothPermission();
             }
         });
 
@@ -410,10 +420,10 @@ public class HomeFragment extends Fragment {
     }
 
 
-    private void obtainBluetoothPermission(Consumer<Boolean> callback) {
+    private void obtainBluetoothPermission() {
         if (hasBluetoothPermission()) {
             Log.d(TAG, "it has been granted bluetooth permission :]");
-            callback.accept(true);
+            startBluetoothScan(true);
             return;
         }
 
@@ -425,16 +435,7 @@ public class HomeFragment extends Fragment {
         Log.d(TAG, "it shall now request permissions.");
         String[] permissions = getPermissionsForBluetooth();
 
-        ActivityResultLauncher<String[]> requestPermissionLauncher =
-                registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), isGranted -> {
-                    Log.d(TAG, String.format(
-                            "permission request has resulted in: bluetooth connect %b; bluetooth scan %b.",
-                            isGranted.get(Manifest.permission.BLUETOOTH_CONNECT),
-                            isGranted.get(Manifest.permission.BLUETOOTH_SCAN)));
-                    callback.accept(hasBluetoothPermission());
-                });
         requestPermissionLauncher.launch(permissions);
-
     }
 
     @SuppressLint("MissingPermission") // Should be called only if bluetooth permission has been granted.
