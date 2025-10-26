@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Δ Control Node Software"
+rootProject.name = "60199 Control Node Software"
 include(":app")
